@@ -237,10 +237,10 @@ button:active,.entry:active,.card[data-go]:active{transform:scale(.97)}
   <section class="card">
     <div class="mrow"><span class="muted">Last backup</span><b id="lbk"></b></div>
     <button class="btn" type="button" id="bsv">Save backup file</button>
-    <button class="btn alt" type="button" id="bsh">Share backup, for example to Google Drive</button>
+    <button class="btn alt" type="button" id="bsh">Share backup</button>
     <button class="btn alt" type="button" id="bcsv">Export CSV</button>
     <button class="btn alt" type="button" id="bimp">Import backup</button>
-    <input type="file" id="bfile" accept=".json,application/json" class="hidden">
+    <input type="file" id="bfile" accept=".json,.txt,application/json,text/plain" class="hidden">
   </section>
   <section class="card" style="margin-top:12px"><div>Remind me to back up</div><div class="seg" id="bseg"><button type="button" data-bi="14">Every 2 weeks</button><button type="button" data-bi="28">Every 4 weeks</button><button type="button" data-bi="0">Off</button></div></section>
   <p class="fine">Panam keeps your data on this device, in the browser. Clearing the browser's site data erases it, so save a backup now and then. Backup files are readable, so keep them private. Import accepts Panam and CampusCash backups and skips entries you already have. The CSV has entries only, not Savings moves.</p>
@@ -314,7 +314,7 @@ button:active,.entry:active,.card[data-go]:active{transform:scale(.97)}
   </section>
   <div class="sec">About</div>
   <section class="card" >
-    <div class="mrow"><b>Panam</b><span class="muted">Version 1.1</span></div>
+    <div class="mrow"><b>Panam</b><span class="muted">Version 1.2</span></div>
     <a class="bal" style="text-decoration:none;color:inherit" href="https://nikhil-d-crypto.github.io/CampusCash/" target="_blank" rel="noopener">CampusCash, for students</a>
     <a class="bal" style="text-decoration:none;color:inherit" href="mailto:nikhilgopalakrishnank@gmail.com?subject=Panam%20feedback">Send feedback</a>
   </section>
@@ -671,11 +671,11 @@ function renderBackup(){
   $('bkt').textContent=S.lb?'Last backup was '+days+' days ago.':'You have not saved a backup yet.';
 }
 function mkFile(name,mime,text){return new File([text],name,{type:mime});}
-function bkFile(){return mkFile('panam-backup-'+today()+'.json','application/json',JSON.stringify({app:'Panam',v:1,at:new Date().toISOString(),data:Object.assign({},S,{lock:undefined})}));}
+function bkFile(t){return mkFile('panam-backup-'+today()+(t?'.txt':'.json'),t?'text/plain':'application/json',JSON.stringify({app:'Panam',v:1,at:new Date().toISOString(),data:Object.assign({},S,{lock:undefined})}));}
 function giveFile(f){var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},4000);}
 function stamp(){S.lb=today();save();render();}
 function saveBk(){giveFile(bkFile());stamp();toast('Backup saved');}
-function shareBk(){var f=bkFile();if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Panam backup'}).then(stamp).catch(function(){});else toast('Sharing is not available here. Use Save backup file.');}
+function shareBk(){var f=bkFile(1);if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).then(stamp).catch(function(e){if(e.name!=='AbortError')toast('Could not share. Use Save backup file.');});else toast('Sharing is not available here. Use Save backup file.');}
 function csvf(v){v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}
 function saveCsv(){
   var r=['date,type,name,category,amount,account'].concat(S.E.slice().sort(function(a,b){return a.date<b.date?-1:1;}).map(function(e){return [e.date,e.type==='in'?'Income':'Expense',csvf(e.name),csvf(e.cat),e.amt,PN[e.acct]].join(',');}));
