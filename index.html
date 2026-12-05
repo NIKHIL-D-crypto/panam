@@ -182,6 +182,10 @@ button:active,.entry:active,.card[data-go]:active{transform:scale(.97)}
   <main>
     <section class="card hidden" id="recap" style="margin-bottom:12px"></section>
     <section class="card hidden" id="bk" style="margin-bottom:12px"><b>Time for a backup</b><p class="fine" id="bkt" style="margin:4px 0 0"></p><button class="btn" type="button" data-go="backup">Back up now</button></section>
+    <section class="card hidden" id="due" data-go="rep" style="margin-bottom:12px"><b>Coming up</b><div id="duel"></div></section>
+    <section class="card hidden" id="setc" style="margin-bottom:12px"><b>Make it yours</b><p class="fine" style="margin:4px 0 0">Add your starting balances and a monthly budget so Left to spend is accurate.</p><button class="btn" type="button" id="setgo">Set up</button>
+    <button class="bal" type="button" id="setb"><span class="l"><svg class="i" data-i="target"></svg>Setup</span><span class="r"><span>Currency, balances, budget</span><svg class="i" data-i="fwd"></svg></span></button><button class="link" type="button" id="setno" style="color:var(--muted);font-weight:500;padding:0;min-height:44px;width:100%">Not now</button></section>
+    <p class="fine hidden" id="gafn">Panam counts anonymous visits to improve the app. It never sees your entries or amounts. You can switch this off in More.</p>
     <section class="card hero">
       <div class="muted" id="hl"></div>
       <div class="big num" id="left"></div>
@@ -299,7 +303,8 @@ button:active,.entry:active,.card[data-go]:active{transform:scale(.97)}
   <div class="sec">Money</div>
   <section class="card">
     <button class="bal" type="button" data-go="money"><span class="l"><svg class="i" data-i="swap"></svg>Money</span><span class="r"><span>Cash, bank, savings</span><svg class="i" data-i="fwd"></svg></span></button>
-    <button class="bal" type="button" data-go="cats"><span class="l"><svg class="i" data-i="tag"></svg>Categories</span><span class="r"><span>Add, rename, merge</span><svg class="i" data-i="fwd"></svg></span></button>
+    <button class="bal" type="button" data-go="cats"><span class="l"><svg class="i" data-i="tag"></svg>Categories</span><span class="r"><span>Add, rename, merge, delete</span><svg class="i" data-i="fwd"></svg></span></button>
+    <button class="bal" type="button" data-go="rep"><span class="l"><svg class="i" data-i="swap"></svg>Repeating expenses</span><span class="r"><span>Rent, fees, instalments</span><svg class="i" data-i="fwd"></svg></span></button>
     <button class="bal" type="button" data-cur="1"><span class="l"><svg class="i" data-i="percent"></svg>Currency</span><span class="r"><span id="curl"></span><svg class="i" data-i="fwd"></svg></span></button>
   </section>
   <div class="sec">Backup and privacy</div>
@@ -314,7 +319,7 @@ button:active,.entry:active,.card[data-go]:active{transform:scale(.97)}
   </section>
   <div class="sec">About</div>
   <section class="card" >
-    <div class="mrow"><b>Panam</b><span class="muted">Version 1.3</span></div>
+    <div class="mrow"><b>Panam</b><span class="muted">Version 2.1</span></div>
     <button class="bal" id="pwaI" type="button" style="display:none"><span class="l">Install app</span></button>
     <a class="bal" style="text-decoration:none;color:inherit" href="https://nikhil-d-crypto.github.io/CampusCash/" target="_blank" rel="noopener">CampusCash, for students</a>
     <a class="bal" style="text-decoration:none;color:inherit" href="mailto:nikhilgopalakrishnank@gmail.com?subject=Panam%20feedback">Send feedback</a>
@@ -327,6 +332,14 @@ button:active,.entry:active,.card[data-go]:active{transform:scale(.97)}
   <div class="seg" id="cseg"><button type="button" data-ct="out" class="on">Expense</button><button type="button" data-ct="in">Income</button></div>
   <section class="card" style="margin-top:12px"><div id="clist"></div></section>
   <button class="btn" type="button" data-addcat="1">Add category</button>
+</div></div>
+<div id="repv" class="hidden"><div class="wrap">
+  <header class="top"><button class="pill" type="button" data-go="more"><svg class="i" data-i="back"></svg>Back</button></header>
+  <h1>Repeating expenses</h1>
+  <section class="card" style="margin-top:12px"><div id="rlist"></div></section>
+  <label class="f" for="rdy">Remind me</label><select class="in" id="rdy"><option value="0">Off</option><option value="1">1 day before</option><option value="3">3 days before</option><option value="7">7 days before</option></select>
+  <p class="fine">Reminders show on Home when you open Panam. Each repeating expense is added to your entries on its due date, every month.</p>
+  <button class="btn" type="button" data-addrep="1">Add repeating expense</button>
 </div></div>
 <button class="iconbtn" id="theme" type="button" aria-label="Theme" style="position:fixed;z-index:15;top:calc(8px + env(safe-area-inset-top,0px));right:max(16px,calc((100vw - 560px)/2 + 16px))"></button>
 <div class="dock"><nav aria-label="Main">
@@ -401,7 +414,7 @@ function dl(d){var t=new Date(),y=new Date(Date.now()-864e5);if(d===ymd(t))retur
 function cb(p){return p==='cash'||p==='bank';}
 
 function calc(ex){
-  var c=S.oc,b=S.ob,s=0,mi=0,mo=0,net=0,ym=today().slice(0,7);
+  var c=S.oc,b=S.ob,s=S.os||0,mi=0,mo=0,net=0,ym=today().slice(0,7);
   S.E.forEach(function(e){
     if(e.id===ex)return;var d=e.type==='in'?1:-1;
     if(e.acct==='cash')c+=d*e.amt;else b+=d*e.amt;
@@ -433,11 +446,11 @@ function render(){
   $('min').textContent=money(k.mi);$('mout').textContent=money(k.mo);
   var bg=budFor(today().slice(0,7));$('bcard').classList.toggle('hidden',!(bg>0));if(bg>0){var pr=Math.round(k.mo/bg*100);$('blabel').textContent=money(k.mo)+' of '+money(bg)+(pr>=100?', over':'');$('btrack').setAttribute('aria-label',pr+' percent of budget used');paint($('bfill'),pr);}renderBudget();renderRecap();renderOverview();applyPrefs();renderBackup();
   $('mc').textContent=money(k.c);$('mb').textContent=money(k.b);$('ms').textContent=money(k.s);
-  var all=allRows();$('list').innerHTML=all.length?all.slice(0,5).map(rowHtml).join(''):'<p class="muted" style="padding:12px 0">No entries yet. Tap + to add your first one.</p>';renderAct();renderCats();S.E.concat(S.M).forEach(function(x){SEEN[x.id]=1;});
+  var all=allRows();$('list').innerHTML=all.length?all.slice(0,5).map(rowHtml).join(''):'<p class="muted" style="padding:12px 0">No entries yet. Tap + to add your first one.</p>';renderAct();renderCats();renderRep();renderDue();$('setc').classList.toggle('hidden',!!S.done);$('gafn').classList.toggle('hidden',S.done||!STATS_ID);S.E.concat(S.M).forEach(function(x){SEEN[x.id]=1;});
 }
 
 /* ===== VIEWS, THEME, TOASTS ===== */
-function go(v){['home','activity','money','more','cats','budget','overview','comfort','backup'].forEach(function(x){$(x+'v').classList.toggle('hidden',x!==v);});var tab={money:'home',cats:'more',comfort:'more',backup:'more'}[v]||v;document.querySelectorAll('.tab[data-go]').forEach(function(b){if(b.dataset.go===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});var e=$(v+'v');e.classList.remove('vin');void e.offsetWidth;e.classList.add('vin');window.scrollTo(0,0);}
+function go(v){['home','activity','money','more','cats','rep','budget','overview','comfort','backup'].forEach(function(x){$(x+'v').classList.toggle('hidden',x!==v);});var tab={money:'home',cats:'more',rep:'more',comfort:'more',backup:'more'}[v]||v;document.querySelectorAll('.tab[data-go]').forEach(function(b){if(b.dataset.go===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});var e=$(v+'v');e.classList.remove('vin');void e.offsetWidth;e.classList.add('vin');window.scrollTo(0,0);}
 var tt;function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('on');},2600);}
 document.addEventListener('click',function(ev){
   var g=ev.target.closest('[data-go]');
@@ -458,7 +471,7 @@ var sh={};
 function opts(a,sel){return a.map(function(o){o=[].concat(o);var v=o[0],l=o[1]||o[0];return '<option value="'+v+'"'+(v===sel?' selected':'')+'>'+l+'</option>';}).join('');}
 function openSheet(t,f,to){sh={tab:t,a:S.last,f:f,t:to};drawSheet();$('sbg').classList.add('on');}
 function drawSheet(){
-  var t=sh.tab,h='<div class="seg">'+[['out','Expense'],['in','Income'],['mv','Move']].map(function(x){return '<button type="button" data-t="'+x[0]+'" class="'+(t===x[0]?'on':'')+'">'+x[1]+'</button>';}).join('')+'</div>';
+  sh.cm=0;var t=sh.tab,h='<div class="seg">'+[['out','Expense'],['in','Income'],['mv','Move']].map(function(x){return '<button type="button" data-t="'+x[0]+'" class="'+(t===x[0]?'on':'')+'">'+x[1]+'</button>';}).join('')+'</div>';
   if(sh.id)h='<div style="display:flex;justify-content:space-between;align-items:center"><h2>Edit</h2><button type="button" id="fx" class="dsm">Delete</button></div>';h+='<label class="f" for="fm">Amount</label><input class="in" id="fm" inputmode="decimal" placeholder="0" value="'+(sh.v?sh.v.amt:'')+'">';
   if(t==='mv'){
     h+='<label class="f" for="ff">From</label><select class="in" id="ff">'+opts(P,sh.f||'bank')+'</select><label class="f" for="ft">To</label><select class="in" id="ft">'+opts(P,sh.t||'cash')+'</select>';
@@ -476,7 +489,7 @@ $('sbg').addEventListener('click',function(ev){
   var t=ev.target.closest('[data-t]'),a=ev.target.closest('[data-a]');
   if(t){sh.tab=t.dataset.t;drawSheet();}
   else if(a){sh.a=a.dataset.a;$('fa').querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b===a);});}
-  else if(ev.target.id==='fs')saveSheet();else if(ev.target.id==='cs')saveCat();else if(ev.target.id==='fx')delItem();else if(ev.target.id==='ci')doImport();else if(ev.target.id==='bio1')bioOn();else if(ev.target.id==='bio0')bioOff();else if(ev.target.id==='lon')lockOn();else if(ev.target.id==='loff')lockOff();else if(ev.target.id==='lnew')lockNew();else if(ev.target.id==='ldone')lockDone();else if(ev.target.id==='cu'){S.cur=$('sc2').value;save();$('sbg').classList.remove('on');render();toast('Currency changed');}else{var ic=ev.target.closest('[data-ic]');if(ic){cat.n=$('cn').value;cat.i=ic.dataset.ic;drawCat();}}
+  else if(ev.target.id==='fs')saveSheet();else if(ev.target.id==='rs')saveRep();else if(ev.target.id==='rx')delRep();else if(ev.target.id==='cs')saveCat();else if(ev.target.id==='cx')delCat();else if(ev.target.id==='fx')delItem();else if(ev.target.id==='ci')doImport();else if(ev.target.id==='bio1')bioOn();else if(ev.target.id==='bio0')bioOff();else if(ev.target.id==='lon')lockOn();else if(ev.target.id==='loff')lockOff();else if(ev.target.id==='lnew')lockNew();else if(ev.target.id==='ldone')lockDone();else if(ev.target.id==='cu'){S.cur=$('sc2').value;save();$('sbg').classList.remove('on');render();toast('Currency changed');}else{var ic=ev.target.closest('[data-ic]');if(ic){cat.n=$('cn').value;cat.i=ic.dataset.ic;drawCat();}}
 });
 function saveSheet(){
   var amt=Math.round(parseFloat($('fm').value.replace(',','.'))*100)/100,date=$('fd').value||today(),er=$('err'),k=calc(sh.id);
@@ -503,6 +516,7 @@ $('mvbtn').addEventListener('click',function(){openSheet('mv');});
 var DI={Food:'food',Transport:'bus',Housing:'home','Bills and Utilities':'bolt',Health:'heart',Shopping:'bag',Family:'users',Entertainment:'play',Education:'book',Insurance:'shield','Loan and EMI':'percent',Other:'dots',Salary:'job',Business:'store',Pension:'sunrise'};
 var ICS=['food','bus','home','bolt','heart','bag','users','play','book','shield','percent','job','store','sunrise','tag','dots'];
 if(!S.cats)S.cats={out:XC.map(function(n){return {n:n,i:DI[n]||'tag'};}),in:IC.map(function(n){return {n:n,i:DI[n]||'tag'};})};
+if(!S.R)S.R=[];
 var af='all',ct='out',cat={},alim=100;
 function catIcon(t,n){var c=S.cats[t].filter(function(x){return x.n===n;})[0];return c?c.i:'tag';}
 function put(a,o){var i=a.findIndex(function(x){return x.id===o.id;});if(i>-1)a[i]=o;else a.push(o);}
@@ -524,28 +538,92 @@ function editItem(id,k){var x=(k==='m'?S.M:S.E).filter(function(y){return y.id==
 function delItem(){var b=$('fx');if(!sh.arm){sh.arm=1;b.textContent='Tap again to delete';b.classList.add('armed');return;}var id=sh.id;$('sbg').classList.remove('on');document.querySelectorAll('.entry[data-id="'+id+'"]').forEach(function(e){e.classList.add('rout');});setTimeout(function(){S.E=S.E.filter(function(x){return x.id!==id;});S.M=S.M.filter(function(x){return x.id!==id;});save();render();toast('Deleted');},still()?0:200);}
 function editCat(n){cat={t:ct,old:n,n:n||'',i:n?catIcon(ct,n):'tag'};drawCat();$('sbg').classList.add('on');}
 function drawCat(){
-  var h='<h2>'+(cat.old?'Edit category':'New category')+'</h2><label class="f" for="cn">Name</label><input class="in" id="cn" value="'+esc(cat.n)+'"><label class="f">Icon</label><div class="iconrow">'+ICS.map(function(i){return '<button type="button" data-ic="'+i+'" class="'+(cat.i===i?'on':'')+'" aria-label="'+i+'">'+icon(i)+'</button>';}).join('')+'</div>';
+  cat.arm=0;var h=cat.old?'<div style="display:flex;justify-content:space-between;align-items:center"><h2>Edit category</h2><button type="button" id="cx" class="dsm">Delete</button></div>':'<h2>New category</h2>';h+='<label class="f" for="cn">Name</label><input class="in" id="cn" value="'+esc(cat.n)+'"><label class="f">Icon</label><div class="iconrow">'+ICS.map(function(i){return '<button type="button" data-ic="'+i+'" class="'+(cat.i===i?'on':'')+'" aria-label="'+i+'">'+icon(i)+'</button>';}).join('')+'</div>';
   if(cat.old)h+='<label class="f" for="cm">Merge into</label><select class="in" id="cm"><option value="">Do not merge</option>'+opts(S.cats[cat.t].map(function(c){return c.n;}).filter(function(n){return n!==cat.old;}))+'</select><p class="fine">Merging moves all its entries to the other category and removes this one.</p>';
   $('sheet').innerHTML=h+'<div class="err" id="err" role="alert"></div><button class="btn" type="button" id="cs">Save</button>';
 }
+function delCat(){
+  var b=$('cx'),er=$('err'),L=S.cats[cat.t],n=S.E.filter(function(e){return e.type===cat.t&&e.cat===cat.old;}).length+(cat.t==='out'?S.R.filter(function(r){return r.cat===cat.old;}).length:0);
+  if(L.length<2){er.textContent='Keep at least one category.';return;}
+  if(n){er.textContent=n+(n>1?' items use':' item uses')+' this category. Pick one under Merge into to move them and remove it.';return;}
+  if(!cat.arm){cat.arm=1;b.textContent='Tap again to delete';b.classList.add('armed');return;}
+  S.cats[cat.t]=L.filter(function(c){return c.n!==cat.old;});
+  save();$('sbg').classList.remove('on');render();toast('Deleted');
+}
+/* ===== REPEATING EXPENSES ===== */
+function ren(t,o,n){if(t==='out')S.R.forEach(function(r){if(r.cat===o)r.cat=n;});}
+function nxt(d,day){var t=new Date(+d.slice(0,4),+d.slice(5,7),1);return ymd(new Date(t.getFullYear(),t.getMonth(),Math.min(day,new Date(t.getFullYear(),t.getMonth()+1,0).getDate())));}
+function runRep(){
+  var t=today(),a=0,have={};
+  S.E.forEach(function(e){have[e.id]=1;});
+  S.R.forEach(function(r){
+    for(var n=0;r.nd<=t&&n<240;n++){
+      var id='r'+r.id+'_'+r.nd;
+      if(!have[id]){S.E.push({id:id,type:'out',name:r.name,cat:cname('out',r.cat)||r.cat,amt:r.amt,date:r.nd,acct:r.acct,ts:new Date(r.nd+'T12:00:00').getTime()});have[id]=1;a++;}
+      r.nd=nxt(r.nd,r.day);
+    }
+  });
+  if(a){save();render();toast('Added '+a+' repeating '+(a>1?'expenses':'expense'));}
+  return a;
+}
+function rdays(){return S.rd===undefined?3:S.rd;}
+function renderDue(){
+  var t=new Date(today()+'T00:00:00Z'),L=rdays()?S.R.map(function(r){return {r:r,d:Math.round((new Date(r.nd+'T00:00:00Z')-t)/864e5)};}).filter(function(x){return x.d>0&&x.d<=rdays();}).sort(function(a,b){return a.d-b.d;}):[];
+  $('due').classList.toggle('hidden',!L.length);
+  $('duel').innerHTML=L.map(function(x){return '<div class="mrow"><b>'+esc(x.r.name)+'</b><span class="muted">'+money(x.r.amt)+', '+(x.d===1?'tomorrow':'in '+x.d+' days')+'</span></div>';}).join('');
+}
+function renderRep(){
+  $('rdy').value=String(rdays());
+  $('rlist').innerHTML=S.R.length?S.R.slice().sort(function(a,b){return a.nd<b.nd?-1:1;}).map(function(r){return '<button class="bal" type="button" data-rep="'+esc(r.id)+'"><span class="l"><span class="ico">'+icon(catIcon('out',r.cat))+'</span>'+esc(r.name)+'</span><span class="muted">'+money(r.amt)+', '+dl(r.nd)+'</span></button>';}).join(''):'<p class="muted" style="padding:12px 0">Nothing repeating yet. Add rent, fees or instalments.</p>';
+}
+function editRep(id){
+  var r=id&&S.R.filter(function(x){return x.id===id;})[0];
+  sh={tab:'rep',rep:r||null,a:r?r.acct:(S.last==='cash'?'cash':'bank')};
+  var h=r?'<div style="display:flex;justify-content:space-between;align-items:center"><h2>Edit repeating expense</h2><button type="button" id="rx" class="dsm">Delete</button></div>':'<h2>New repeating expense</h2>';
+  h+='<label class="f" for="rn">Name</label><input class="in" id="rn" placeholder="Rent, tuition fee" value="'+(r?esc(r.name):'')+'">';
+  h+='<label class="f" for="rm">Amount</label><input class="in" id="rm" inputmode="decimal" placeholder="0" value="'+(r?r.amt:'')+'">';
+  h+='<label class="f" for="rc">Category</label><select class="in" id="rc">'+opts(S.cats.out.map(function(c){return c.n;}),r&&r.cat)+'</select>';
+  h+='<label class="f">Paid with</label><div class="seg" id="fa"><button type="button" data-a="cash" class="'+(sh.a==='cash'?'on':'')+'">Cash</button><button type="button" data-a="bank" class="'+(sh.a==='bank'?'on':'')+'">Bank / UPI</button></div>';
+  h+='<label class="f" for="rd">'+(r?'Next due':'First due')+'</label><input class="in" type="date" id="rd" value="'+(r?r.nd:today())+'"><p class="fine">Added on this day every month. Past dates are filled in up to today. Entries already added are not changed.</p><div class="err" id="err" role="alert"></div><button class="btn" type="button" id="rs">Save</button>';
+  $('sheet').innerHTML=h;$('sbg').classList.add('on');
+}
+function saveRep(){
+  var amt=Math.round(parseFloat($('rm').value.replace(',','.'))*100)/100,nm=$('rn').value.trim(),d=$('rd').value,er=$('err');
+  if(!nm){er.textContent='Enter a name.';return;}
+  if(!(amt>0)||amt>1e9){er.textContent='Enter an amount above zero. The most is '+money(1e9)+'.';return;}
+  if(!d){er.textContent='Pick a date.';return;}
+  var o=sh.rep||{id:'p'+Date.now()};
+  o.name=nm;o.amt=amt;o.cat=$('rc').value;o.acct=sh.a;o.nd=d;o.day=+d.slice(8,10);
+  if(!sh.rep)S.R.push(o);
+  $('sbg').classList.remove('on');save();
+  if(!runRep()){render();toast('Saved');}
+}
+function delRep(){
+  var b=$('rx');if(!sh.arm){sh.arm=1;b.textContent='Tap again to delete';b.classList.add('armed');return;}
+  S.R=S.R.filter(function(x){return x!==sh.rep;});save();$('sbg').classList.remove('on');render();toast('Deleted');
+}
 function saveCat(){
   var nm=$('cn').value.trim(),L=S.cats[cat.t],mg=cat.old&&$('cm').value,er=$('err');
-  if(mg){S.E.forEach(function(e){if(e.type===cat.t&&e.cat===cat.old)e.cat=mg;});S.cats[cat.t]=L.filter(function(c){return c.n!==cat.old;});}
+  if(mg){S.E.forEach(function(e){if(e.type===cat.t&&e.cat===cat.old)e.cat=mg;});ren(cat.t,cat.old,mg);S.cats[cat.t]=L.filter(function(c){return c.n!==cat.old;});}
   else{
     if(!nm){er.textContent='Enter a name.';return;}
     if(L.some(function(c){return c.n.toLowerCase()===nm.toLowerCase()&&c.n!==cat.old;})){er.textContent='That name is already used. Use Merge to combine them.';return;}
-    if(cat.old){S.E.forEach(function(e){if(e.type===cat.t&&e.cat===cat.old)e.cat=nm;});var c=L.filter(function(c){return c.n===cat.old;})[0];c.n=nm;c.i=cat.i;}
+    if(cat.old){S.E.forEach(function(e){if(e.type===cat.t&&e.cat===cat.old)e.cat=nm;});ren(cat.t,cat.old,nm);var c=L.filter(function(c){return c.n===cat.old;})[0];c.n=nm;c.i=cat.i;}
     else L.push({n:nm,i:cat.i});
   }
   save();$('sbg').classList.remove('on');render();toast(mg?'Merged':'Saved');
 }
 document.addEventListener('click',function(ev){
   var x;
-  if(x=ev.target.closest('[data-af]')){af=x.dataset.af;alim=100;renderAct();}
+  if(ev.target.closest('#setgo,#setb'))openSetup();
+  else if(ev.target.closest('#setno')){S.done=true;save();render();}
+  else if(x=ev.target.closest('[data-af]')){af=x.dataset.af;alim=100;renderAct();}
   else if(ev.target.closest('#amore')){alim+=100;renderAct();}
   else if(x=ev.target.closest('[data-ct]')){ct=x.dataset.ct;renderCats();}
   else if(x=ev.target.closest('[data-cat]'))editCat(x.dataset.cat);
   else if(ev.target.closest('[data-addcat]'))editCat(null);
+  else if(x=ev.target.closest('[data-rep]'))editRep(x.dataset.rep);
+  else if(ev.target.closest('[data-addrep]'))editRep(null);
   else if(x=ev.target.closest('.entry[data-id]'))editItem(x.dataset.id,x.dataset.k);
 });
 
@@ -722,6 +800,7 @@ async function doImport(){
   var p=plan(acct),d=imp.d,had=S.E.length+S.M.length>0,ym=today().slice(0,7);
   ['out','in'].forEach(function(t){Object.keys(p.nc[t]).forEach(function(n){S.cats[t].push({n:n,i:'tag'});});});
   S.E=S.E.concat(p.E);S.M=S.M.concat(p.M);
+  (d.R||[]).forEach(function(r){if(r&&typeof r.id==='string'&&r.name&&r.amt>0&&r.amt<=1e9&&(r.acct==='cash'||r.acct==='bank')&&/^\d{4}-\d{2}-\d{2}$/.test(r.nd)&&r.day>0&&r.day<32&&!S.R.some(function(x){return x.id===r.id;})){var n=cname('out',r.cat);if(!n){n=String(r.cat||'Other').slice(0,40);S.cats.out.push({n:n,i:'tag'});}S.R.push({id:r.id,name:String(r.name).slice(0,80),amt:r.amt,cat:n,acct:r.acct,nd:r.nd,day:+r.day});}});
   var b=d.bh||{};Object.keys(b).forEach(function(k){if(/^\d{4}-\d{2}$/.test(k)&&+b[k]>0&&S.bh[k]===undefined)S.bh[k]=+b[k];});
   if(imp.kind==='c'&&d.bOn&&+d.bAmt>0&&!Object.keys(b).length&&S.bh[ym]===undefined)S.bh[ym]=+d.bAmt;
   if(!had){
@@ -846,31 +925,36 @@ function tween(el,key,v,pul){
 }
 function shake(){var e=document.querySelector('#lock.on input,#sbg.on input');if(e){e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');}}
 
-document.addEventListener('change',function(ev){if(ev.target.id==='cm'){var b=$('cs'),m=!!ev.target.value;b.textContent=m?'Merge and remove this category':'Save';b.classList.toggle('danger',m);}});
+document.addEventListener('input',function(ev){
+  if(ev.target.id!=='fn'||sh.id||sh.cm)return;
+  var n=ev.target.value.trim().toLowerCase(),f=$('fc'),b;
+  if(!n||!f)return;
+  S.E.forEach(function(e){if(e.type===sh.tab&&e.name.trim().toLowerCase()===n&&(!b||e.ts>b.ts))b=e;});
+  if(b&&[].some.call(f.options,function(o){return o.value===b.cat;}))f.value=b.cat;
+});
+document.addEventListener('change',function(ev){if(ev.target.id==='rdy'){S.rd=+ev.target.value;save();render();}if(ev.target.id==='fc')sh.cm=1;if(ev.target.id==='cm'){var b=$('cs'),m=!!ev.target.value;b.textContent=m?'Merge and remove this category':'Save';b.classList.toggle('danger',m);}});
 
 /* ===== FIRST-RUN SETUP ===== */
 function num(id){return Math.min(1e9,Math.max(0,parseFloat(($(id).value||'0').replace(',','.'))||0));}
 var cs=1;
 function step(n){
-  cs=n;var h='';
-  if(n===1)h='<h1>Welcome to Panam</h1><p class="muted">Pick your currency. It sets the symbol and how amounts are written. You can change it later.</p>'+(STATS_ID?'<p class="fine">Panam counts anonymous visits to improve the app. It never sees your entries or amounts. You can switch this off in More.</p>':'')+'<label class="f" for="sc">Currency</label><select class="in" id="sc">'+opts(CUR,S.cur)+'</select><button class="btn" type="button" data-n="2">Continue</button>';
-  if(n===2)h='<h1>What do you have today?</h1><p class="muted">Optional. Add what you hold now so your balances start right. Leave blank to start at zero.</p><label class="f" for="s1">Cash in hand</label><input class="in" id="s1" inputmode="decimal" placeholder="0"><label class="f" for="s2">In bank or UPI</label><input class="in" id="s2" inputmode="decimal" placeholder="0"><button class="btn" type="button" data-n="3">Continue</button>';
-  if(n===3)h='<h1>Monthly budget</h1><p class="muted">Optional. The most you want to spend in a month. You can set it later.</p><label class="f" for="s3">Budget</label><input class="in" id="s3" inputmode="decimal" placeholder="0"><button class="btn" type="button" data-n="4">Continue</button>';
-  if(n===4)h='<h1>Are you a student?</h1><p class="muted">Students have a sibling app made for them.</p><button class="btn" type="button" data-n="5">Yes, I am a student</button><button class="btn alt" type="button" data-n="6">No</button>';
-  if(n===5)h='<h1>Try CampusCash too</h1><p class="muted">CampusCash is built for student life. You can use both apps, and Panam can import your CampusCash backup later.</p><a class="btn alt" style="display:grid;place-items:center;text-decoration:none" href="https://nikhil-d-crypto.github.io/CampusCash/" target="_blank" rel="noopener">Open CampusCash</a><button class="btn" type="button" data-n="6">Start using Panam</button>';
+  cs=n;var h='',X='<button class="btn alt" type="button" data-n="0">Cancel</button>';
+  if(n===1)h='<h1>Set up Panam</h1><p class="muted">Pick your currency. It sets the symbol and how amounts are written.</p><label class="f" for="sc">Currency</label><select class="in" id="sc">'+opts(CUR,S.cur)+'</select><button class="btn" type="button" data-n="2">Continue</button>'+X;
+  if(n===2)h='<h1>Starting balances</h1><p class="muted">Optional. What you held before your first entry here. Your balances are this plus everything you add.</p><label class="f" for="s1">Cash in hand</label><input class="in" id="s1" inputmode="decimal" placeholder="0" value="'+(S.oc||'')+'"><label class="f" for="s2">In bank or UPI</label><input class="in" id="s2" inputmode="decimal" placeholder="0" value="'+(S.ob||'')+'"><label class="f" for="s4">Savings</label><input class="in" id="s4" inputmode="decimal" placeholder="0" value="'+(S.os||'')+'"><button class="btn" type="button" data-n="3">Continue</button>'+X;
+  if(n===3)h='<h1>Monthly budget</h1><p class="muted">Optional. The most you want to spend in a month.</p><label class="f" for="s3">Budget</label><input class="in" id="s3" inputmode="decimal" placeholder="0" value="'+(budFor(today().slice(0,7))||'')+'"><button class="btn" type="button" data-n="6">Finish</button>'+X;
   $('sbody').innerHTML=h;
 }
 $('sbody').addEventListener('click',function(ev){
   var b=ev.target.closest('[data-n]');if(!b)return;
   var n=+b.dataset.n,cur=cs;
+  if(n===0){$('setup').classList.remove('on');return;}
   if(cur===1)S.cur=$('sc').value;
-  if(cur===2){S.oc=num('s1');S.ob=num('s2');}
-  if(cur===3){S.bh={};var bv=num('s3');if(bv>0)S.bh[today().slice(0,7)]=bv;}
-  if(cur===4)S.stu=(n===5);
+  if(cur===2){S.oc=num('s1');S.ob=num('s2');S.os=num('s4');}
+  if(cur===3){var bv=num('s3'),ym=today().slice(0,7);if(bv>0||S.bh[ym]!==undefined)S.bh[ym]=bv;}
   if(n===6){S.done=true;save();$('setup').classList.remove('on');render();return;}
   save();step(n);
 });
-if(!S.done){$('setup').classList.add('on');step(1);}
+function openSetup(){$('setup').classList.add('on');step(1);}
 render();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});}catch(e){}
 if(S.lock)showLock();
@@ -878,6 +962,7 @@ var pwa,pwaB=$('pwaI');
 addEventListener('beforeinstallprompt',function(e){e.preventDefault();pwa=e;pwaB.style.display='';});
 pwaB.onclick=function(){if(!pwa)return;pwa.prompt();pwa.userChoice.then(function(){pwa=null;pwaB.style.display='none';});};
 addEventListener('appinstalled',function(){pwa=null;pwaB.style.display='none';});
+runRep();document.addEventListener('visibilitychange',function(){if(!document.hidden&&!runRep())renderDue();});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js');
 (function(){
   if(!/^https?:$/.test(location.protocol))return;
