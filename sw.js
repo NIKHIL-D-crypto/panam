@@ -1,4 +1,4 @@
-const C='panam-v11',ASSETS=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='panam-v19',ASSETS=['./','index.html','about.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(ASSETS.map(a=>c.add(a).catch(()=>{})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
 const keep=(r,res)=>{const cp=res.clone();caches.open(C).then(c=>c.put(r,cp));return res;};
